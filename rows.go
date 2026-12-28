@@ -15,7 +15,7 @@ var (
 	_ driver.RowsColumnTypeNullable         // TODO
 	_ driver.RowsColumnTypePrecisionScale   // TODO
 	_ driver.RowsColumnTypeScanType         // TODO
-	_ driver.RowsNextResultSet              // TODO
+	_ driver.RowsNextResultSet              = wrappedRows{}
 )
 
 type wrappedRows struct {
@@ -50,4 +50,16 @@ func (r wrappedRows) Next(dest []driver.Value) (err error) {
 	}
 
 	return r.parent.Next(dest)
+}
+
+func (r wrappedRows) HasNextResultSet() bool {
+	rows, ok := r.parent.(driver.RowsNextResultSet)
+	return ok && rows.HasNextResultSet()
+}
+
+func (r wrappedRows) NextResultSet() error {
+	if rows, ok := r.parent.(driver.RowsNextResultSet); ok {
+		return rows.NextResultSet()
+	}
+	return io.EOF
 }
